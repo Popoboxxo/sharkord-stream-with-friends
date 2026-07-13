@@ -1,9 +1,9 @@
 {
   "name": "sharkord-stream-with-friends",
-  "version": "0.1.0-alpha.1",
+  "version": "0.2.0",
   "description": "Stream with Friends plugin for Sharkord — watch streams together in sync",
   "type": "module",
-  "main": "dist/sharkord-stream-with-friends/index.js",
+  "main": "dist/sharkord-stream-with-friends/server/index.js",
   "scripts": {
     "build": "bun scripts/build.ts",
     "dev": "bun scripts/build.ts --watch",
@@ -12,14 +12,18 @@
     "clean": "rm -rf dist"
   },
   "peerDependencies": {
-    "@sharkord/plugin-sdk": "0.0.16"
+    "@sharkord/plugin-sdk": "0.0.22",
+    "react": "^19"
   },
   "devDependencies": {
     "typescript": "^5.4.0",
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "@types/react": "^19.2.14"
   },
   "sharkord": {
+    "name": "Stream With Friends",
     "author": "Sharkord Team",
-    "homepage": "https://github.com/popoboxxo/sharkord-stream-with-friends"
+    "homepage": "https://github.com/popoboxxo/sharkord-stream-with-friends",
+    "description": "Watch streams together in sync within Sharkord voice channels."
   }
 }
