@@ -1,18 +1,35 @@
 import { describe, it, expect } from "bun:test";
-import plugin from "../../src/index.ts";
-import { createMockPluginContext } from "../helpers/mock-plugin-context.ts";
+import { onLoad, onUnload } from "../../src/server/index";
+import { createMockPluginContext } from "../helpers/mock-plugin-context";
+import pkg from "../../package.json" with { type: "json" };
 
-describe("sharkord-stream-with-friends", () => {
-  it("should export a valid plugin function", () => {
-    expect(typeof plugin).toBe("function");
+describe("sharkord-stream-with-friends (native v0.0.22 entry)", () => {
+  it("should export onLoad and onUnload functions", () => {
+    expect(typeof onLoad).toBe("function");
+    expect(typeof onUnload).toBe("function");
   });
 
-  it("should return a PluginConfig object", () => {
+  it("should register the chat commands on load", async () => {
+    const registered = new Set<string>();
     const ctx = createMockPluginContext();
-    const config = plugin(ctx);
-    expect(config.name).toBe("sharkord-stream-with-friends");
-    expect(config.version).toBe("0.1.0-alpha.1");
-    expect(typeof config.onLoad).toBe("function");
-    expect(typeof config.onUnload).toBe("function");
+    ctx.commands.register = (def: { name: string }) => {
+      registered.add(def.name);
+    };
+
+    await onLoad(ctx);
+
+    expect(registered.has("stream-start")).toBe(true);
+    expect(registered.has("stream-stop")).toBe(true);
+    expect(registered.has("stream-info")).toBe(true);
+  });
+
+  it("should clean up without throwing on unload", () => {
+    const ctx = createMockPluginContext();
+    expect(() => onUnload(ctx)).not.toThrow();
+  });
+
+  it("should source VERSION from package.json", async () => {
+    const { VERSION } = await import("../../src/utils/constants");
+    expect(VERSION).toBe(pkg.version);
   });
 });
