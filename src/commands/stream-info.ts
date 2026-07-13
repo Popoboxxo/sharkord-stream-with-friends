@@ -1,4 +1,5 @@
 import { PluginContext } from "@sharkord/plugin-sdk";
+import { InvokerContext } from "../types";
 import { getStreamInfo } from "../services/stream-manager";
 
 export function registerStreamInfoCommand(ctx: PluginContext): void {
@@ -6,15 +7,14 @@ export function registerStreamInfoCommand(ctx: PluginContext): void {
     name: "stream-info",
     description: "Show active streams in the current channel.",
     args: [],
-    async executes(invokerCtx, _args) {
+    async execute(invokerCtx: InvokerContext, _args: unknown): Promise<string> {
       const channelId = invokerCtx.currentVoiceChannelId;
 
-      if (!channelId) {
-        return { text: "You must be in a voice channel to view stream info." };
+      if (channelId == null) {
+        return "You must be in a voice channel to view stream info.";
       }
 
-      const info = getStreamInfo(channelId);
-      return { text: info };
+      return getStreamInfo(String(channelId));
     },
   });
 }

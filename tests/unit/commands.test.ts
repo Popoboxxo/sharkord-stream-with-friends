@@ -4,9 +4,8 @@ import { createMockPluginContext } from "../helpers/mock-plugin-context";
 import { clearAllTokens } from "../../src/services/token-service";
 import { clearAllStreams } from "../../src/services/stream-manager";
 
-// The native v0.0.22 entry wraps command registration via withCommandCompat,
-// which translates the 0.0.16 `executes`/`{text}` shape into `execute`/string.
-// Captured commands therefore expose `execute` and return a plain string.
+// Commands use the native v0.0.22 shape: an `execute` handler returning a
+// plain string. Captured commands therefore expose `execute`.
 type RegisteredCommand = { execute: (invoker: any, args: any) => Promise<string> };
 
 describe("commands", () => {

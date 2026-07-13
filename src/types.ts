@@ -13,8 +13,12 @@ export interface StreamState {
   viewerCount: number;
 }
 
-export interface PluginSettings {
-  rtmpPort: number;
-  rtmpPath: string;
-  maxViewersPerStream: number;
+/**
+ * Shape of the invoker context passed to chat command handlers by the
+ * Sharkord runtime. The SDK types this as `unknown`; this is the concrete
+ * subset the commands rely on.
+ */
+export interface InvokerContext {
+  userId: number;
+  currentVoiceChannelId?: number;
 }
