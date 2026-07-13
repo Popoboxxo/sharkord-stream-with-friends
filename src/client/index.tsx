@@ -6,7 +6,7 @@
  * for a look & feel identical to the other plugins.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FocusEvent, type ReactNode } from "react";
 import { Badge, Button, Card, IconButton, Panel, List, StatusDot, tokens } from "../ui/kit";
 import { callAction } from "../ui/kit/store";
 
@@ -30,12 +30,72 @@ function useStreams(pollMs = 4000): [SwfState, () => void] {
   return [state, refresh];
 }
 
-async function goLive(after: () => void) {
-  const res = await callAction<{ rtmpUrl?: string; error?: string }>("swf:start");
-  if (res?.rtmpUrl && typeof window !== "undefined") {
-    window.prompt("🔴 Stream ready — paste this into OBS (Settings → Stream → Custom):", res.rtmpUrl);
-  }
-  after();
+/** Auto-dismiss delay for the RTMP banner (ms). */
+const RTMP_BANNER_TTL = 10000;
+
+/** Inline banner that surfaces the RTMP URL as a copyable field (replaces window.prompt). */
+function RtmpBanner({ url, onClose }: { url: string; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(url).then(() => setCopied(true));
+    }
+  };
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: tokens.gap,
+        flexWrap: "wrap",
+        marginTop: "8px",
+        padding: "10px 12px",
+        background: tokens.accentTint,
+        border: `1px solid ${tokens.accentBorder}`,
+        borderRadius: tokens.radiusCard,
+        fontSize: tokens.fontSm,
+        color: tokens.text,
+      }}
+    >
+      <StatusDot color={tokens.live} pulse />
+      <span>Stream ready — paste into OBS (Settings → Stream → Custom):</span>
+      <input
+        readOnly
+        value={url}
+        onFocus={(e: FocusEvent<HTMLInputElement>) => e.currentTarget.select()}
+        style={{
+          flex: "1 1 220px",
+          minWidth: "180px",
+          padding: "6px 8px",
+          background: tokens.surface,
+          border: `1px solid ${tokens.border}`,
+          borderRadius: tokens.radiusButton,
+          color: tokens.text,
+          fontFamily: "monospace",
+          fontSize: tokens.fontSm,
+        }}
+      />
+      <Button variant="primary" onClick={copy}>{copied ? "Copied" : "Copy"}</Button>
+      <IconButton icon="✕" title="Dismiss" onClick={onClose} />
+    </div>
+  );
+}
+
+/** Starts a stream and manages the auto-dismissing RTMP banner state. */
+function useGoLive(after: () => void): { goLive: () => Promise<void>; banner: ReactNode } {
+  const [rtmpUrl, setRtmpUrl] = useState<string | null>(null);
+  const goLive = async () => {
+    const res = await callAction<{ rtmpUrl?: string; error?: string }>("swf:start");
+    if (res?.rtmpUrl) setRtmpUrl(res.rtmpUrl);
+    after();
+  };
+  useEffect(() => {
+    if (rtmpUrl == null) return;
+    const id = setTimeout(() => setRtmpUrl(null), RTMP_BANNER_TTL);
+    return () => clearTimeout(id);
+  }, [rtmpUrl]);
+  const banner = rtmpUrl != null ? <RtmpBanner url={rtmpUrl} onClose={() => setRtmpUrl(null)} /> : null;
+  return { goLive, banner };
 }
 
 /** TOPBAR_RIGHT — live stream count. */
@@ -53,7 +113,13 @@ function StreamStatusBadge() {
 /** CHAT_ACTIONS — start a stream. */
 function GoLiveButton() {
   const [, refresh] = useStreams(10000);
-  return <IconButton icon={ICON} title="Go live — start a stream (OBS RTMP)" onClick={() => goLive(refresh)} />;
+  const { goLive, banner } = useGoLive(refresh);
+  return (
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "stretch" }}>
+      <IconButton icon={ICON} title="Go live — start a stream (OBS RTMP)" onClick={() => void goLive()} />
+      {banner}
+    </span>
+  );
 }
 
 /** HOME_SCREEN — active streams overview. */
@@ -79,6 +145,7 @@ function ActiveStreamsCard() {
 /** FULL_SCREEN — stream manager. */
 function StreamPanel() {
   const [s, refresh] = useStreams(4000);
+  const { goLive, banner } = useGoLive(refresh);
   return (
     <Panel title="Stream With Friends" icon={ICON}>
       <Card title={`Active Streams (${s.count})`}>
@@ -93,11 +160,12 @@ function StreamPanel() {
       </Card>
       <Card title="Controls">
         <span style={{ display: "flex", gap: "8px" }}>
-          <Button variant="primary" onClick={() => goLive(refresh)}>Go Live</Button>
+          <Button variant="primary" onClick={() => void goLive()}>Go Live</Button>
           {s.own && (
             <Button variant="danger" onClick={() => void callAction("swf:stop").then(refresh)}>Stop My Stream</Button>
           )}
         </span>
+        {banner}
         <p style={{ margin: "10px 0 0 0", fontSize: tokens.fontSm, color: tokens.textFaint }}>
           HLS in-app viewer coming soon — for now streams play via the voice channel.
         </p>
