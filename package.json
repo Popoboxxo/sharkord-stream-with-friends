@@ -1,6 +1,6 @@
 {
   "name": "sharkord-stream-with-friends",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Stream with Friends plugin for Sharkord — watch streams together in sync",
   "type": "module",
   "main": "dist/sharkord-stream-with-friends/server/index.js",

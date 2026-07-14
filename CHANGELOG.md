@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.1] - 2026-07-14
+
+### Docs
+- Added command reference to README (stream-start, stream-stop, stream-info with usage examples)
+
 ## [0.3.0] - 2026-07-13
 
 ### Added
