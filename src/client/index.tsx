@@ -1,12 +1,14 @@
 /**
- * Native Sharkord v0.0.22 client entry — sharkord-stream-with-friends.
+ * Native Sharkord v0.0.33 client entry (SDK 2) — sharkord-stream-with-friends.
  *
  * Exports `components` for all slots, bound to server actions (swf:state /
  * swf:start / swf:stop). Uses the shared Sharkord Plugin UI-Kit (teal brand)
- * for a look & feel identical to the other plugins.
+ * for a look & feel identical to the other plugins. Slot keys use the v2
+ * PluginSlot enum values; `executePluginAction` takes the pluginId.
  */
 
 import { useEffect, useState, type FocusEvent, type ReactNode } from "react";
+import { PluginSlot, type TPluginComponentsMapBySlotId } from "@sharkord/plugin-sdk";
 import { Badge, Button, Card, IconButton, Panel, List, StatusDot, tokens } from "../ui/kit";
 import { callAction } from "../ui/kit/store";
 
@@ -174,9 +176,9 @@ function StreamPanel() {
   );
 }
 
-export const components = {
-  topbar_right: [StreamStatusBadge],
-  home_screen: [ActiveStreamsCard],
-  chat_actions: [GoLiveButton],
-  full_screen: [StreamPanel],
+export const components: TPluginComponentsMapBySlotId = {
+  [PluginSlot.TOPBAR_RIGHT]: [StreamStatusBadge],
+  [PluginSlot.HOME_SCREEN]: [ActiveStreamsCard],
+  [PluginSlot.CHAT_ACTIONS]: [GoLiveButton],
+  [PluginSlot.FULL_SCREEN]: [StreamPanel],
 };
