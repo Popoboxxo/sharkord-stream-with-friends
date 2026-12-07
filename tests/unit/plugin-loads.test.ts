@@ -1,31 +1,34 @@
 import { describe, it, expect } from "bun:test";
 import { onLoad, onUnload } from "../../src/server/index";
-import { createMockPluginContext } from "../helpers/mock-plugin-context";
+import { createMockPluginContext, mockUnloadContext } from "../helpers/mock-plugin-context";
 import pkg from "../../package.json" with { type: "json" };
 
-describe("sharkord-stream-with-friends (native v0.0.22 entry)", () => {
+describe("sharkord-stream-with-friends (SDK 2 / v0.0.33 entry)", () => {
   it("should export onLoad and onUnload functions", () => {
     expect(typeof onLoad).toBe("function");
     expect(typeof onUnload).toBe("function");
   });
 
   it("should register the chat commands on load", async () => {
-    const registered = new Set<string>();
-    const ctx = createMockPluginContext();
-    ctx.commands.register = (def: { name: string }) => {
-      registered.add(def.name);
-    };
+    const mock = createMockPluginContext();
+    await onLoad(mock.ctx);
 
-    await onLoad(ctx);
+    expect(mock.commands.has("stream-start")).toBe(true);
+    expect(mock.commands.has("stream-stop")).toBe(true);
+    expect(mock.commands.has("stream-info")).toBe(true);
+  });
 
-    expect(registered.has("stream-start")).toBe(true);
-    expect(registered.has("stream-stop")).toBe(true);
-    expect(registered.has("stream-info")).toBe(true);
+  it("should register the client actions on load", async () => {
+    const mock = createMockPluginContext();
+    await onLoad(mock.ctx);
+
+    expect(mock.actions.has("swf:state")).toBe(true);
+    expect(mock.actions.has("swf:start")).toBe(true);
+    expect(mock.actions.has("swf:stop")).toBe(true);
   });
 
   it("should clean up without throwing on unload", () => {
-    const ctx = createMockPluginContext();
-    expect(() => onUnload(ctx)).not.toThrow();
+    expect(() => onUnload(mockUnloadContext())).not.toThrow();
   });
 
   it("should source VERSION from package.json", async () => {

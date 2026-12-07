@@ -27,7 +27,13 @@ export type SharkordStore = {
   actions: {
     sendMessage: (channelId: number, content: string) => Promise<void>;
     selectChannel: (channelId: number) => void;
+    /**
+     * SDK 2 (Sharkord v0.0.33): THREE arguments. The host scopes actions per
+     * plugin, so the two-argument v1 form (actionName, payload) no longer
+     * resolves. pluginId is the manifest id.
+     */
     executePluginAction: <TRes = unknown, TPayload = unknown>(
+      pluginId: string,
       actionName: string,
       payload?: TPayload,
     ) => Promise<TRes>;
@@ -39,6 +45,12 @@ declare global {
     __SHARKORD_STORE__?: SharkordStore;
   }
 }
+
+/**
+ * Manifest id of this plugin. The client bridge takes it explicitly because a
+ * bundle has no identity of its own in the page.
+ */
+export const PLUGIN_ID = "sharkord-stream-with-friends";
 
 /** Raw host store (may be undefined if accessed too early / outside host). */
 export function getStore(): SharkordStore | undefined {
@@ -52,7 +64,7 @@ export async function callAction<TRes = unknown, TPayload = unknown>(
 ): Promise<TRes | undefined> {
   const store = getStore();
   if (!store) return undefined;
-  return store.actions.executePluginAction<TRes, TPayload>(actionName, payload);
+  return store.actions.executePluginAction<TRes, TPayload>(PLUGIN_ID, actionName, payload);
 }
 
 /** Subscribe to host state with a selector; re-renders on change. */

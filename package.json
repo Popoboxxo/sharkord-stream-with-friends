@@ -12,7 +12,8 @@
     "clean": "rm -rf dist"
   },
   "peerDependencies": {
-    "@sharkord/plugin-sdk": "0.0.22",
+    "@sharkord/plugin-sdk": "0.0.33",
+    "@sharkord/shared": "0.0.33",
     "react": "^19"
   },
   "devDependencies": {

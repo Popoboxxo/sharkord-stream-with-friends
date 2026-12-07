@@ -1,14 +1,15 @@
-import { PluginContext } from "@sharkord/plugin-sdk";
-import { InvokerContext } from "../types";
+import type { PluginContext, TInvokerContext } from "@sharkord/plugin-sdk";
+import type { StreamCommands, TStreamContract } from "../contract";
 import { getStreamInfo } from "../services/stream-manager";
 
-export function registerStreamInfoCommand(ctx: PluginContext): void {
+/** Registriert `/stream-info`. SDK 2: Handler heisst `executes`. */
+export function registerStreamInfoCommand(ctx: PluginContext<TStreamContract>): void {
   ctx.commands.register({
     name: "stream-info",
     description: "Show active streams in the current channel.",
     args: [],
-    async execute(invokerCtx: InvokerContext, _args: unknown): Promise<string> {
-      const channelId = invokerCtx.currentVoiceChannelId;
+    async executes(invoker: TInvokerContext, _args: StreamCommands["stream-info"]["args"]): Promise<string> {
+      const channelId = invoker.currentVoiceChannelId;
 
       if (channelId == null) {
         return "You must be in a voice channel to view stream info.";
