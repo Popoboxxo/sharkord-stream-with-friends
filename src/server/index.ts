@@ -2,7 +2,7 @@
  * Sharkord v0.0.33 server entry (Plugin-SDK 2) — sharkord-stream-with-friends.
  *
  * BENANNTE Exports `onLoad`/`onUnload`; kein Default-Export, keine
- * PluginConfig-Factory. Metadaten (Name, Version, Logo) kommen aus
+ * Config-Factory. Metadaten (Name, Version, Logo) kommen aus
  * manifest.json. Command-/Action-Handler heissen `executes` (nicht `execute`).
  */
 
