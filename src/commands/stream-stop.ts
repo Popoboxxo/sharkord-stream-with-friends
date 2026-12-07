@@ -1,15 +1,16 @@
-import { PluginContext } from "@sharkord/plugin-sdk";
-import { InvokerContext } from "../types";
+import type { PluginContext, TInvokerContext } from "@sharkord/plugin-sdk";
+import type { StreamCommands, TStreamContract } from "../contract";
 import { revokeToken } from "../services/token-service";
 import { stopStream, getUserStream } from "../services/stream-manager";
 
-export function registerStreamStopCommand(ctx: PluginContext): void {
+/** Registriert `/stream-stop`. SDK 2: Handler heisst `executes`. */
+export function registerStreamStopCommand(ctx: PluginContext<TStreamContract>): void {
   ctx.commands.register({
     name: "stream-stop",
     description: "Stop your active stream.",
     args: [],
-    async execute(invokerCtx: InvokerContext, _args: unknown): Promise<string> {
-      const userId = String(invokerCtx.userId);
+    async executes(invoker: TInvokerContext, _args: StreamCommands["stream-stop"]["args"]): Promise<string> {
+      const userId = String(invoker.userId);
 
       const stream = getUserStream(userId);
       if (!stream) {
@@ -19,7 +20,7 @@ export function registerStreamStopCommand(ctx: PluginContext): void {
       stopStream(userId);
       revokeToken(userId);
 
-      ctx.log(`Stream stopped by ${userId}`);
+      ctx.logger.log(`Stream stopped by ${userId}`);
       return "🔴 Stream stopped.";
     },
   });

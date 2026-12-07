@@ -1,11 +1,17 @@
 /**
- * Native Sharkord v0.0.22 server entry — sharkord-stream-with-friends.
+ * Sharkord v0.0.33 server entry (Plugin-SDK 2) — sharkord-stream-with-friends.
  *
- * Named onLoad/onUnload, enables the UI feature, registers the chat commands
- * (v0.0.22 `execute`/string shape) and exposes server actions consumed by the
- * client UI.
+ * BENANNTE Exports `onLoad`/`onUnload`; kein Default-Export, keine
+ * PluginConfig-Factory. Metadaten (Name, Version, Logo) kommen aus
+ * manifest.json. Command-/Action-Handler heissen `executes` (nicht `execute`).
  */
 
+import type {
+  PluginContext,
+  TInvokerContext,
+  UnloadPluginContext,
+} from "@sharkord/plugin-sdk";
+import type { StreamActions, TStreamContract } from "../contract";
 import { registerStreamStartCommand } from "../commands/stream-start";
 import { registerStreamStopCommand } from "../commands/stream-stop";
 import { registerStreamInfoCommand } from "../commands/stream-info";
@@ -20,22 +26,23 @@ import {
 } from "../services/stream-manager";
 import { PLUGIN_NAME, VERSION, RTMP_PORT, RTMP_PATH } from "../utils/constants";
 
-type Invoker = { userId: number; currentVoiceChannelId?: number };
+/** `void`-Payload: der Host ruft die Action ohne zweites Argument auf. */
+type EmptyPayload = StreamActions["swf:state"]["payload"];
 
-export async function onLoad(ctx: any): Promise<void> {
+export async function onLoad(ctx: PluginContext<TStreamContract>): Promise<void> {
   const serverIp = process.env.RTMP_HOST || "127.0.0.1";
-  ctx.log(`${PLUGIN_NAME} v${VERSION} initializing`);
+  ctx.logger.log(`${PLUGIN_NAME} v${VERSION} initializing`);
 
   registerStreamStartCommand(ctx, serverIp);
   registerStreamStopCommand(ctx);
   registerStreamInfoCommand(ctx);
 
-  ctx.ui?.enable?.();
+  ctx.ui.enable();
 
-  ctx.actions?.register?.({
+  ctx.actions.register({
     name: "swf:state",
     description: "List active streams in the caller's voice channel.",
-    async execute(invoker: Invoker) {
+    async executes(invoker: TInvokerContext, _payload: EmptyPayload) {
       const ch = invoker.currentVoiceChannelId;
       if (ch == null) return { channelId: null, count: 0, streams: [], own: false };
       const streams = getActiveStreams(String(ch));
@@ -48,10 +55,10 @@ export async function onLoad(ctx: any): Promise<void> {
     },
   });
 
-  ctx.actions?.register?.({
+  ctx.actions.register({
     name: "swf:start",
     description: "Start a stream and return the OBS RTMP URL.",
-    async execute(invoker: Invoker) {
+    async executes(invoker: TInvokerContext, _payload: EmptyPayload) {
       const ch = invoker.currentVoiceChannelId;
       if (ch == null) return { error: "not_in_voice" };
       const userId = String(invoker.userId);
@@ -62,10 +69,10 @@ export async function onLoad(ctx: any): Promise<void> {
     },
   });
 
-  ctx.actions?.register?.({
+  ctx.actions.register({
     name: "swf:stop",
     description: "Stop the caller's active stream.",
-    async execute(invoker: Invoker) {
+    async executes(invoker: TInvokerContext, _payload: EmptyPayload) {
       const userId = String(invoker.userId);
       if (!getUserStream(userId)) return { error: "no_stream" };
       stopStream(userId);
@@ -74,11 +81,11 @@ export async function onLoad(ctx: any): Promise<void> {
     },
   });
 
-  ctx.log(`${PLUGIN_NAME} commands + actions registered`);
+  ctx.logger.log(`${PLUGIN_NAME} commands + actions registered`);
 }
 
-export function onUnload(ctx: any): void {
+export function onUnload(ctx: UnloadPluginContext): void {
   clearAllTokens();
   clearAllStreams();
-  ctx.log(`${PLUGIN_NAME} cleaned up`);
+  ctx.logger.log(`${PLUGIN_NAME} cleaned up`);
 }

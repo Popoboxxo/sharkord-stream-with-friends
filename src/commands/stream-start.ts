@@ -1,20 +1,28 @@
-import { PluginContext } from "@sharkord/plugin-sdk";
-import { InvokerContext } from "../types";
+import type { PluginContext, TInvokerContext } from "@sharkord/plugin-sdk";
+import type { StreamCommands, TStreamContract } from "../contract";
 import { generateToken, getUserToken } from "../services/token-service";
 import { startStream, incrementViewer } from "../services/stream-manager";
 import { RTMP_PORT, RTMP_PATH } from "../utils/constants";
 
-export function registerStreamStartCommand(ctx: PluginContext, serverIp: string): void {
+/**
+ * Registriert `/stream-start`. SDK 2: das Feld heisst `executes`, nicht `execute`;
+ * der Invoker traegt nur Nutzer-/Kanal-Bezug (`currentVoiceChannelId`), Logging
+ * laeuft ueber die Plugin-ctx aus der onLoad-Closure.
+ */
+export function registerStreamStartCommand(
+  ctx: PluginContext<TStreamContract>,
+  serverIp: string,
+): void {
   ctx.commands.register({
     name: "stream-start",
     description: "Start a stream in the current voice channel.",
     args: [],
-    async execute(invokerCtx: InvokerContext, _args: unknown): Promise<string> {
-      const userId = String(invokerCtx.userId);
-      const channelId = invokerCtx.currentVoiceChannelId;
+    async executes(invoker: TInvokerContext, _args: StreamCommands["stream-start"]["args"]): Promise<string> {
+      const userId = String(invoker.userId);
+      const channelId = invoker.currentVoiceChannelId;
 
       if (channelId == null) {
-        ctx.log(`User ${userId} tried to start stream without being in a voice channel`);
+        ctx.logger.log(`User ${userId} tried to start stream without being in a voice channel`);
         return "You must be in a voice channel to start a stream.";
       }
 
@@ -26,7 +34,7 @@ export function registerStreamStartCommand(ctx: PluginContext, serverIp: string)
       incrementViewer(userId);
 
       const rtmpUrl = `rtmp://${serverIp}:${RTMP_PORT}${RTMP_PATH}/${token}`;
-      ctx.log(`Stream started by ${userId} in channel ${channelIdStr}`);
+      ctx.logger.log(`Stream started by ${userId} in channel ${channelIdStr}`);
 
       return `🔴 Stream started!\n\nRTMP URL: \`${rtmpUrl}\`\n\nPaste this URL into OBS (Settings → Stream → Custom).`;
     },
